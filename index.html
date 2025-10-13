@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>URL 轉 QR Code 工具</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- 使用 QR Server API -->
+    <script>
+        // 簡單可靠的 QR Code 生成器
+        window.QRCode = {
+            toCanvas: async function(canvas, text, options = {}) {
+                try {
+                    const width = options.width || 300;
+                    const height = options.height || 300;
+                    
+                    // 使用 QR Server API (免費且可靠)
+                    const apiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=${width}x${height}&data=${encodeURIComponent(text)}`;
+                    
+                    return new Promise((resolve, reject) => {
+                        const img = new Image();
+                        img.crossOrigin = 'anonymous';
+                        
+                        img.onload = function() {
+                            try {
+                                const ctx = canvas.getContext('2d');
+                                canvas.width = width;
+                                canvas.height = height;
+                                ctx.drawImage(img, 0, 0, width, height);
+                                resolve();
+                            } catch (error) {
+                                reject(error);
+                            }
+                        };
+                        
+                        img.onerror = function() {
+                            // 如果 QR Server 失敗，嘗試其他 API
+                            const backupUrl = `https://chart.googleapis.com/chart?cht=qr&chs=${width}x${height}&chl=${encodeURIComponent(text)}&choe=UTF-8`;
+                            const backupImg = new Image();
+                            backupImg.crossOrigin = 'anonymous';
+                            
+                            backupImg.onload = function() {
+                                try {
+                                    const ctx = canvas.getContext('2d');
+                                    canvas.width = width;
+                                    canvas.height = height;
+                                    ctx.drawImage(backupImg, 0, 0, width, height);
+                                    resolve();
+                                } catch (error) {
+                                    reject(error);
+                                }
+                            };
+                            
+                            backupImg.onerror = function() {
+                                reject(new Error('無法載入 QR Code 圖片'));
+                            };
+                            
+                            backupImg.src = backupUrl;
+                        };
+                        
+                        img.src = apiUrl;
+                    });
+                } catch (error) {
+                    return Promise.reject(error);
+                }
+            }
+        };
+    </script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔗 URL 轉 QR Code 工具</h1>
+            <p>輸入任何 URL，即可快速生成對應的 QR Code</p>
+        </header>
+        
+        <main>
+            <div class="input-section">
+                <label for="url-input">請輸入網址：</label>
+                <div class="input-group">
+                    <input 
+                        type="url" 
+                        id="url-input" 
+                        placeholder="https://example.com"
+                        required
+                    >
+                    <button id="generate-btn">生成 QR Code</button>
+                </div>
+                <div class="error-message" id="error-message"></div>
+            </div>
+            
+            <div class="output-section" id="output-section" style="display: none;">
+                <h3>生成的 QR Code：</h3>
+                <div class="qrcode-container">
+                    <canvas id="qrcode-canvas"></canvas>
+                </div>
+                <div class="actions">
+                    <button id="download-btn" class="download-btn">下載 QR Code</button>
+                    <button id="copy-btn" class="copy-btn">複製到剪貼簿</button>
+                </div>
+                <div class="url-display">
+                    <strong>原始網址：</strong>
+                    <span id="original-url"></span>
+                </div>
+            </div>
+        </main>
+        
+        <footer>
+            <p>💡 提示：您可以直接掃描 QR Code 來快速訪問網站</p>
+        </footer>
+    </div>
+    
+    <script src="script.js"></script>
+</body>
+</html>
